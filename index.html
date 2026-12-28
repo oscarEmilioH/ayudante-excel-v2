@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Aplicación local para depurar archivos Excel de inventario.">
+  <title>Logistic Control | Depuración de inventario</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-yEPZ7jP9S0QKiUQ0m3jjsO4ProIW7wvR9gXkI7JOGa2XVsw53Yke2bsdkBbjmmiX" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js" integrity="sha384-WyOxWvTyr1QaMPfiPJSv76iReVthorl5uWlFtZPyK0IEB0hGzo9y5Bp9mYanr8Bu" crossorigin="anonymous" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell container-fluid p-0">
+    <aside class="sidebar d-flex flex-column">
+      <div class="brand d-flex align-items-center">
+        <div class="brand-mark rounded-3 shadow-sm">LC</div>
+        <div>
+          <div class="brand-name">LOGISTIC CONTROL</div>
+          <div class="brand-caption">HERRAMIENTAS LOGÍSTICAS</div>
+        </div>
+      </div>
+
+      <div class="sidebar-label">MÓDULOS</div>
+      <nav class="main-nav nav flex-column" aria-label="Navegación principal">
+        <a class="nav-link active rounded-3" href="#inicio" aria-current="page">
+          <span class="nav-icon">▦</span>
+          <span>Depuración de inventario</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="local-note-icon">✓</div>
+        <div>
+          <strong>Procesamiento local</strong>
+          <p>Tu archivo se procesa en este navegador. No se envía a un servidor.</p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="inicio">
+      <header class="topbar d-flex justify-content-between align-items-center">
+        <div class="breadcrumbs">Módulos <span>/</span> <strong>Depuración de inventario</strong></div>
+        <div class="user-chip"><span class="user-dot"></span> Herramienta de trabajo</div>
+      </header>
+
+      <section class="page-heading d-flex justify-content-between align-items-end flex-wrap gap-3">
+        <div>
+          <div class="eyebrow">MÓDULO 01</div>
+          <h1>Depuración de inventario</h1>
+          <p class="page-description">Carga tu exportación de inventario, aplica los filtros y genera automáticamente una tabla dinámica por producto y ubicación.</p>
+        </div>
+        <div class="heading-tag badge rounded-pill"><span class="status-dot"></span> Listo para procesar</div>
+      </section>
+
+      <section class="workflow-strip card border-0 shadow-sm rounded-4" aria-label="Etapas del proceso">
+        <div class="workflow-step current"><span class="step-number">1</span><span>Cargar Excel</span></div>
+        <span class="workflow-line"></span>
+        <div class="workflow-step"><span class="step-number">2</span><span>Depurar datos</span></div>
+        <span class="workflow-line"></span>
+        <div class="workflow-step"><span class="step-number">3</span><span>Descargar Excel y tabla dinámica</span></div>
+      </section>
+
+      <section class="panel upload-panel card border-0 shadow-sm rounded-4">
+        <div class="panel-heading">
+          <div>
+            <div class="section-kicker">ARCHIVO DE ORIGEN</div>
+            <h2>1. Cargar documento Excel</h2>
+            <p>Selecciona el archivo exportado desde Odoo. Se detectarán los encabezados Ubicación, Producto o Código, Descripción y Cantidad en inventario, aunque cambien de posición. El campo Producto se estandariza como Código en el resultado.</p>
+          </div>
+          <div class="file-type-badge badge rounded-pill">XLSX / XLS</div>
+        </div>
+
+        <label class="dropzone" id="dropzone" for="excelFile">
+          <input id="excelFile" type="file" accept=".xlsx,.xls,.xlsm,.xlsb" hidden>
+          <div class="upload-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" role="img"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M4 16.5v2A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5v-2"/></svg>
+          </div>
+          <div class="dropzone-title">Arrastra tu archivo Excel aquí</div>
+          <div class="dropzone-subtitle">o <span>explora los archivos de tu computadora</span></div>
+          <div class="dropzone-hint">Formatos compatibles: .xlsx, .xls, .xlsm y .xlsb</div>
+        </label>
+
+        <div class="selected-file hidden" id="selectedFile">
+          <div class="excel-file-icon">X</div>
+          <div class="selected-file-info">
+            <strong id="fileName">archivo.xlsx</strong>
+            <span id="fileMeta">Archivo cargado</span>
+          </div>
+          <button type="button" class="text-button" id="changeFileButton">Cambiar archivo</button>
+        </div>
+
+        <div class="validation-message hidden" id="validationMessage" role="status"></div>
+      </section>
+
+      <section class="panel rules-panel card border-0 shadow-sm rounded-4">
+        <div class="panel-heading rules-heading">
+          <div>
+            <div class="section-kicker">REGLAS CONFIGURADAS</div>
+            <h2>2. Reglas de depuración</h2>
+            <p>Las reglas se ejecutan en este orden. Solo se exportarán las filas que superen los tres filtros.</p>
+          </div>
+          <span class="rules-count badge rounded-pill">3 filtros · Automáticos</span>
+        </div>
+
+        <div class="rule-list">
+          <article class="rule-row">
+            <div class="rule-number">01</div>
+            <div class="rule-icon location-icon">⌖</div>
+            <div class="rule-content">
+              <h3>Ubicación</h3>
+              <p>Excluir las 64 ubicaciones especificadas, mediante coincidencia exacta del nombre de ubicación.</p>
+            </div>
+            <span class="rule-status badge rounded-pill">Activo</span>
+          </article>
+          <article class="rule-row">
+            <div class="rule-number">02</div>
+            <div class="rule-icon description-icon">≡</div>
+            <div class="rule-content">
+              <h3>Descripción</h3>
+              <p>Excluir MYM, Facenco, Olympia, Ultra, Conceps/Concepts, Modern, Bonjour, PSH, FLU y ACC, respetando las excepciones configuradas y evitando coincidencias parciales en marcas cortas.</p>
+              <div class="exception-tags">
+                <span>Almohadas</span><span>Celulares y tabletas</span><span>Q Design</span><span>Salas</span>
+              </div>
+            </div>
+            <span class="rule-status badge rounded-pill">Activo</span>
+          </article>
+          <article class="rule-row">
+            <div class="rule-number">03</div>
+            <div class="rule-icon code-icon">#</div>
+            <div class="rule-content">
+              <h3>Código</h3>
+              <p>Excluir las filas cuyo código contenga la secuencia <strong>AC00</strong>, sin distinguir mayúsculas/minúsculas.</p>
+            </div>
+            <span class="rule-status badge rounded-pill">Activo</span>
+          </article>
+        </div>
+
+        <div class="rule-footnote"><span>i</span> Las excepciones conservan la fila únicamente frente a la marca correspondiente. Otra regla coincidente todavía puede excluirla.</div>
+      </section>
+
+      <section class="panel results-panel card border-0 shadow-sm rounded-4 hidden" id="resultsPanel">
+        <div class="panel-heading">
+          <div>
+            <div class="section-kicker">RESULTADO DEL PROCESAMIENTO</div>
+            <h2>Resumen de depuración</h2>
+            <p id="resultFileName">Archivo procesado</p>
+          </div>
+          <span class="complete-badge badge rounded-pill"><span>✓</span> Procesamiento completado</span>
+        </div>
+
+        <div class="stats-grid row g-3">
+          <div class="stat-card col-12 col-sm-6 col-xl-3"><span class="stat-label">Registros originales</span><strong id="statOriginal">0</strong><span class="stat-caption">Filas analizadas</span></div>
+          <div class="stat-card col-12 col-sm-6 col-xl-3"><span class="stat-label">Eliminados por ubicación</span><strong id="statLocation">0</strong><span class="stat-caption">Primer filtro</span></div>
+          <div class="stat-card col-12 col-sm-6 col-xl-3"><span class="stat-label">Eliminados por descripción</span><strong id="statDescription">0</strong><span class="stat-caption">Segundo filtro</span></div>
+          <div class="stat-card col-12 col-sm-6 col-xl-3"><span class="stat-label">Eliminados por código</span><strong id="statCode">0</strong><span class="stat-caption">Tercer filtro</span></div>
+        </div>
+
+        <div class="final-result-row">
+          <div><span class="final-result-label">Registros finales conservados</span><strong id="statFinal">0</strong></div>
+          <div class="retained-percent" id="retainedPercent">0% del archivo original</div>
+        </div>
+
+        <div class="table-wrap">
+          <div class="table-heading"><strong>Vista previa del inventario depurado</strong><span>Primeras 8 filas</span></div>
+          <div class="table-scroll">
+            <table id="previewTable"><thead></thead><tbody></tbody></table>
+          </div>
+        </div>
+
+        <div class="pivot-section">
+          <div class="pivot-title-row">
+            <div>
+              <div class="section-kicker">SEGUNDO RESULTADO</div>
+              <h3>Tabla dinámica de inventario</h3>
+              <p>Se calcula con los registros que quedaron después de los tres filtros.</p>
+            </div>
+            <span class="pivot-badge badge rounded-pill">Suma de inventario</span>
+          </div>
+
+          <div class="pivot-summary-grid row g-3">
+            <div class="pivot-summary-card col-12 col-md-4"><span>Combinaciones de Código + Descripción</span><strong id="pivotProductCount">0</strong></div>
+            <div class="pivot-summary-card col-12 col-md-4"><span>Ubicaciones (columnas)</span><strong id="pivotLocationCount">0</strong></div>
+            <div class="pivot-summary-card col-12 col-md-4"><span>Total de unidades</span><strong id="pivotGrandTotal">0</strong></div>
+          </div>
+
+          <div class="table-wrap pivot-table-wrap">
+            <div class="table-heading"><strong>Vista previa de la tabla dinámica</strong><span>Primeras 7 filas</span></div>
+            <div class="table-scroll pivot-scroll">
+              <table id="pivotPreviewTable"><thead></thead><tbody></tbody></table>
+            </div>
+          </div>
+          <p class="pivot-note">En el Excel descargado encontrarás esta tabla completa en la hoja <strong>Tabla dinámica</strong>.</p>
+        </div>
+      </section>
+
+      <section class="action-bar card border-0 shadow-sm rounded-4 d-flex flex-column flex-md-row align-items-md-center justify-content-between">
+        <div class="action-copy">
+          <strong>¿Listo para depurar?</strong>
+          <span id="actionHint">Carga un archivo Excel para habilitar el procesamiento.</span>
+        </div>
+        <div class="action-buttons">
+          <button type="button" class="button button-secondary btn btn-outline-secondary rounded-pill" id="resetButton">Limpiar</button>
+          <button type="button" class="button button-primary btn btn-primary rounded-pill" id="processButton" disabled>
+            <span>Depurar, crear tabla dinámica y descargar Excel</span>
+            <span class="button-arrow">→</span>
+          </button>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <span>LOGISTIC CONTROL · MÓDULO 01</span>
+        <span>Procesamiento local en el navegador</span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>
